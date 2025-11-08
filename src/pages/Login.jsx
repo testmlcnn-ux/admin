@@ -11,7 +11,7 @@ const Login = () => {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState({})
-  const { setAToken, backendUrl } = useContext(AdminContext)
+  const { setAToken, backendUrl, darkMode, toggleDarkMode } = useContext(AdminContext)
 
   const validateForm = () => {
     const newErrors = {}
@@ -44,8 +44,7 @@ const Login = () => {
       if (state === 'Admin') {
         const { data } = await axios.post(backendUrl + '/api/admin/login', { email, password })
         if (data.success) {
-          localStorage.setItem('aToken', data.token)
-          setAToken(data.token)
+          setAToken(data.token, false)
           toast.success('Admin login successful!')
         } else {
           toast.error(data.message || 'Login failed')
@@ -54,27 +53,16 @@ const Login = () => {
         // Doctor login
         const { data } = await axios.post(backendUrl + '/api/doctor/login', { email, password })
         if (data.success) {
-          localStorage.setItem('dToken', data.token)
           localStorage.setItem('doctorData', JSON.stringify(data.doctor))
-          setAToken(data.token) // Using same context for now
+          setAToken(data.token, true)
           toast.success(`Welcome, Dr. ${data.doctor.name}!`)
-          // Note: You may want to redirect to a doctor-specific dashboard
         } else {
           toast.error(data.message || 'Login failed')
         }
       }
     } catch (error) {
       console.error('Login error:', error)
-      let errorMessage = 'An error occurred. Please try again.'
-      
-      if (error.response) {
-        errorMessage = error.response.data?.message || error.response.statusText || errorMessage
-      } else if (error.request) {
-        errorMessage = 'Cannot connect to server. Please check if backend is running.'
-      } else {
-        errorMessage = error.message || errorMessage
-      }
-      
+      const errorMessage = error.response?.data?.message || error.message || 'An error occurred. Please try again.'
       toast.error(errorMessage)
     } finally {
       setLoading(false)
@@ -82,30 +70,44 @@ const Login = () => {
   }
 
   return (
-    <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 py-8 px-4'>
+    <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 dark:from-dark-bg dark:to-dark-card py-8 px-4 relative'>
+      {/* Theme Toggle in Login Page */}
+      <button
+        onClick={toggleDarkMode}
+        className='absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-accent'
+        aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+      >
+        {darkMode ? (
+          <svg className='w-6 h-6 text-yellow-400' fill='currentColor' viewBox='0 0 20 20'>
+            <path fillRule='evenodd' d='M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z' clipRule='evenodd' />
+          </svg>
+        ) : (
+          <svg className='w-6 h-6 text-gray-700' fill='currentColor' viewBox='0 0 20 20'>
+            <path d='M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z' />
+          </svg>
+        )}
+      </button>
       <form onSubmit={onSubmitHandler} className='w-full max-w-md'>
-        <div className='flex flex-col gap-4 items-start p-8 bg-white border border-gray-200 rounded-2xl shadow-xl transition-all duration-300 hover:shadow-2xl'>
+        <div className='flex flex-col gap-4 items-start p-8 bg-white dark:bg-dark-card border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl transition-all duration-300 hover:shadow-2xl'>
           <div className='w-full text-center mb-2'>
             <div className='flex items-center justify-center gap-2 mb-2'>
               <img src={assets.admin_logo} alt="Admin" className='w-10 h-10' />
-              <h2 className='text-3xl font-bold text-gray-800'>
-                <span className='text-primary'>{state}</span> Login
+              <h2 className='text-3xl font-bold text-gray-800 dark:text-gray-200'>
+                <span className='text-primary dark:text-accent'>{state}</span> Login
               </h2>
             </div>
-            <p className='text-gray-500 text-sm'>
-              {state === 'Admin' ? 'Access the admin dashboard' : 'Access your doctor portal'}
-            </p>
+            <p className='text-gray-500 dark:text-gray-400 text-sm'>Access the admin dashboard</p>
           </div>
 
           <div className='w-full'>
-            <label className='block text-sm font-medium text-gray-700 mb-1'>Email</label>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Email</label>
             <input 
               onChange={(e) => {
                 setEmail(e.target.value)
                 if (errors.email) setErrors({...errors, email: ''})
               }} 
               value={email} 
-              className={`border ${errors.email ? 'border-red-500' : 'border-gray-300'} rounded-lg w-full p-3 mt-1 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
+              className={`border ${errors.email ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'} bg-white dark:bg-dark-bg text-gray-900 dark:text-gray-200 rounded-lg w-full p-3 mt-1 focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-accent focus:border-transparent transition-all`}
               type="email" 
               placeholder="Enter your email"
               required 
@@ -114,14 +116,14 @@ const Login = () => {
           </div>
 
           <div className='w-full'>
-            <label className='block text-sm font-medium text-gray-700 mb-1'>Password</label>
+            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Password</label>
             <input 
               onChange={(e) => {
                 setPassword(e.target.value)
                 if (errors.password) setErrors({...errors, password: ''})
               }} 
               value={password} 
-              className={`border ${errors.password ? 'border-red-500' : 'border-gray-300'} rounded-lg w-full p-3 mt-1 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
+              className={`border ${errors.password ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'} bg-white dark:bg-dark-bg text-gray-900 dark:text-gray-200 rounded-lg w-full p-3 mt-1 focus:outline-none focus:ring-2 focus:ring-primary dark:focus:ring-accent focus:border-transparent transition-all`}
               type="password" 
               placeholder="Enter your password"
               required 
@@ -132,7 +134,7 @@ const Login = () => {
           <button 
             type='submit'
             disabled={loading}
-            className='bg-primary hover:bg-primary/90 text-white w-full py-3 rounded-lg text-base font-medium transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2'
+            className='bg-primary dark:bg-accent hover:bg-primary/90 dark:hover:bg-accent/90 text-white w-full py-3 rounded-lg text-base font-medium transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2'
           >
             {loading ? (
               <>
@@ -147,18 +149,18 @@ const Login = () => {
             )}
           </button>
 
-          <div className='w-full text-center pt-2 border-t border-gray-200'>
+          <div className='w-full text-center pt-2 border-t border-gray-200 dark:border-gray-700'>
             {state === 'Admin' ? (
-              <p className='text-gray-600 text-sm'>
+              <p className='text-gray-600 dark:text-gray-400 text-sm'>
                 Doctor Login?{' '}
-                <span className='text-primary font-semibold hover:underline cursor-pointer transition-colors' onClick={() => setState('Doctor')}>
+                <span className='text-primary dark:text-accent font-semibold hover:underline cursor-pointer transition-colors' onClick={() => setState('Doctor')}>
                   Click Here
                 </span>
               </p>
             ) : (
-              <p className='text-gray-600 text-sm'>
+              <p className='text-gray-600 dark:text-gray-400 text-sm'>
                 Admin Login?{' '}
-                <span className='text-primary font-semibold hover:underline cursor-pointer transition-colors' onClick={() => setState('Admin')}>
+                <span className='text-primary dark:text-accent font-semibold hover:underline cursor-pointer transition-colors' onClick={() => setState('Admin')}>
                   Click Here
                 </span>
               </p>

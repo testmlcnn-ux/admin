@@ -15,9 +15,12 @@ import DoctorsList from './pages/Admin/DoctorsList';
 const App = () => {
 
   const { aToken } = useContext(AdminContext)
+  
+  // Check if user has admin or doctor token
+  const hasAccess = aToken || (typeof window !== 'undefined' ? (localStorage.getItem('aToken') || localStorage.getItem('dToken')) : false)
 
-  return aToken ? (
-    <div className='bg-[#f8f9fd]'>
+  return hasAccess ? (
+    <div className='bg-[#f8f9fd] dark:bg-dark-bg min-h-screen transition-colors duration-300'>
       <ToastContainer />
       <Navbar />
       <div className='flex items-start'>

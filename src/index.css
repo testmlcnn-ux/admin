@@ -11,3 +11,7 @@
 * {
   font-family: Outfit;
 }
+
+body {
+  @apply bg-[#f8f9fd] dark:bg-dark-bg transition-colors duration-300;
+}
