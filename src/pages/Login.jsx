@@ -2,6 +2,7 @@ import React, { useContext, useState } from 'react'
 import { assets } from '../assets/assets_admin/assets'
 import { AdminContext } from '../context/AdminContext'
 import { toast } from 'react-toastify'
+import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 
 const Login = () => {
@@ -12,6 +13,7 @@ const Login = () => {
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState({})
   const { setAToken, backendUrl, darkMode, toggleDarkMode } = useContext(AdminContext)
+  const navigate = useNavigate()
 
   const validateForm = () => {
     const newErrors = {}
@@ -46,6 +48,10 @@ const Login = () => {
         if (data.success) {
           setAToken(data.token, false)
           toast.success('Admin login successful!')
+          // Navigate to admin dashboard after successful login
+          setTimeout(() => {
+            window.location.href = '/admin-dashboard'
+          }, 500)
         } else {
           toast.error(data.message || 'Login failed')
         }
@@ -56,6 +62,10 @@ const Login = () => {
           localStorage.setItem('doctorData', JSON.stringify(data.doctor))
           setAToken(data.token, true)
           toast.success(`Welcome, Dr. ${data.doctor.name}!`)
+          // Navigate to doctor dashboard after successful login
+          setTimeout(() => {
+            window.location.href = '/doctor-dashboard'
+          }, 500)
         } else {
           toast.error(data.message || 'Login failed')
         }

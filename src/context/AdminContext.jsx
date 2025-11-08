@@ -103,14 +103,31 @@ const AdminContextProvider = (props) => {
   const getAllAppointments = async () => {
     // Get the current token (admin or doctor)
     const currentToken = aToken || (typeof window !== 'undefined' ? (localStorage.getItem('aToken') || localStorage.getItem('dToken')) : '')
+    const isDoctorUser = isDoctor || (typeof window !== 'undefined' ? !!localStorage.getItem('dToken') : false)
 
     try {
-      const { data } = await axios.get(backendUrl + '/api/admin/appointments', { headers: { aToken: currentToken } })
-      if (data.success) {
-        setAppointments(data.appointments)
-        console.log(data.appointments)
+      // Use different endpoints for doctors vs admins
+      if (isDoctorUser) {
+        // Doctor sees only their appointments
+        const { data } = await axios.get(backendUrl + '/api/doctor/appointments', { 
+          headers: { dtoken: currentToken } 
+        })
+        if (data.success) {
+          setAppointments(data.appointments)
+        } else {
+          toast.error(data.message)
+        }
       } else {
-        toast.error(data.message)
+        // Admin sees all appointments
+        const { data } = await axios.get(backendUrl + '/api/admin/appointments', { 
+          headers: { aToken: currentToken } 
+        })
+        if (data.success) {
+          setAppointments(data.appointments)
+          console.log(data.appointments)
+        } else {
+          toast.error(data.message)
+        }
       }
     } catch (error) {
       toast.error(error.response?.data?.message || error.message)
@@ -120,14 +137,34 @@ const AdminContextProvider = (props) => {
   const cancelAppointment = async (appointmentId) => {
     // Get the current token (admin or doctor)
     const currentToken = aToken || (typeof window !== 'undefined' ? (localStorage.getItem('aToken') || localStorage.getItem('dToken')) : '')
+    const isDoctorUser = isDoctor || (typeof window !== 'undefined' ? !!localStorage.getItem('dToken') : false)
 
     try {
-      const { data } = await axios.post(backendUrl + '/api/admin/cancel-appointment', { appointmentId }, { headers: { aToken: currentToken } })
-      if (data.success) {
-        toast.success(data.message)
-        getAllAppointments()
+      if (isDoctorUser) {
+        // Doctor cancels their own appointment
+        const { data } = await axios.post(backendUrl + '/api/doctor/cancel-appointment', 
+          { appointmentId }, 
+          { headers: { dtoken: currentToken } }
+        )
+        if (data.success) {
+          toast.success(data.message)
+          getAllAppointments()
+          getDashData()
+        } else {
+          toast.error(data.message)
+        }
       } else {
-        toast.error(data.message)
+        // Admin cancels any appointment
+        const { data } = await axios.post(backendUrl + '/api/admin/cancel-appointment', 
+          { appointmentId }, 
+          { headers: { aToken: currentToken } }
+        )
+        if (data.success) {
+          toast.success(data.message)
+          getAllAppointments()
+        } else {
+          toast.error(data.message)
+        }
       }
     } catch (error) {
       toast.error(error.response?.data?.message || error.message)
@@ -137,12 +174,83 @@ const AdminContextProvider = (props) => {
   const getDashData = async () => {
     // Get the current token (admin or doctor)
     const currentToken = aToken || (typeof window !== 'undefined' ? (localStorage.getItem('aToken') || localStorage.getItem('dToken')) : '')
+    const isDoctorUser = isDoctor || (typeof window !== 'undefined' ? !!localStorage.getItem('dToken') : false)
 
     try {
-      const { data } = await axios.get(backendUrl + '/api/admin/dashboard', { headers: { aToken: currentToken } })
+      // Use different endpoints for doctors vs admins
+      const endpoint = isDoctorUser 
+        ? '/api/doctor/dashboard' 
+        : '/api/admin/dashboard'
+      
+      // Use appropriate header based on role
+      const headers = isDoctorUser
+        ? { dtoken: currentToken }
+        : { aToken: currentToken }
+      
+      const { data } = await axios.get(backendUrl + endpoint, { headers })
       if (data.success) {
         setDashData(data.dashData)
         console.log(data.dashData)
+      } else {
+        toast.error(data.message)
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message)
+    }
+  }
+
+  // Get doctor appointments (for doctor dashboard)
+  const getDoctorAppointments = async () => {
+    const currentToken = aToken || (typeof window !== 'undefined' ? localStorage.getItem('dToken') : '')
+    
+    try {
+      const { data } = await axios.get(backendUrl + '/api/doctor/appointments', { 
+        headers: { dtoken: currentToken } 
+      })
+      if (data.success) {
+        setAppointments(data.appointments)
+      } else {
+        toast.error(data.message)
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message)
+    }
+  }
+
+  // Cancel appointment (doctor-specific)
+  const cancelDoctorAppointment = async (appointmentId) => {
+    const currentToken = aToken || (typeof window !== 'undefined' ? localStorage.getItem('dToken') : '')
+    
+    try {
+      const { data } = await axios.post(backendUrl + '/api/doctor/cancel-appointment', 
+        { appointmentId }, 
+        { headers: { dtoken: currentToken } }
+      )
+      if (data.success) {
+        toast.success(data.message)
+        getDoctorAppointments()
+        getDashData() // Refresh dashboard
+      } else {
+        toast.error(data.message)
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message)
+    }
+  }
+
+  // Mark appointment as completed
+  const completeAppointment = async (appointmentId) => {
+    const currentToken = aToken || (typeof window !== 'undefined' ? localStorage.getItem('dToken') : '')
+    
+    try {
+      const { data } = await axios.post(backendUrl + '/api/doctor/complete-appointment', 
+        { appointmentId }, 
+        { headers: { dtoken: currentToken } }
+      )
+      if (data.success) {
+        toast.success(data.message)
+        getDoctorAppointments()
+        getDashData() // Refresh dashboard
       } else {
         toast.error(data.message)
       }
@@ -187,7 +295,11 @@ const AdminContextProvider = (props) => {
     cancelAppointment,
     dashData, getDashData,
     darkMode,
-    toggleDarkMode
+    toggleDarkMode,
+    // Doctor-specific functions
+    getDoctorAppointments,
+    cancelDoctorAppointment,
+    completeAppointment
   }
 
   return (
